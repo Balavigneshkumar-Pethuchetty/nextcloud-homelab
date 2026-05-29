@@ -1,19 +1,31 @@
-.PHONY: start stop restart reset logs status update backup shell help
+.PHONY: start stop restart reset logs status update backup shell help \
+        tailscale-start tailscale-stop tailscale-restart tailscale-status tailscale-up tailscale-down tailscale-logs
+
+TAILSCALE_DIR := $(HOME)/tailscale
 
 help:
 	@echo ""
 	@echo "  Bala's Drive - Nextcloud Manager"
 	@echo ""
-	@echo "  make start      - Start all services"
-	@echo "  make stop       - Stop all services"
-	@echo "  make restart    - Restart all services"
-	@echo "  make reset      - WIPE everything and start fresh"
-	@echo "  make logs       - Follow live logs"
-	@echo "  make status     - Show running containers"
-	@echo "  make update     - Pull latest images and restart"
-	@echo "  make backup     - Backup data folder to ~/nextcloud-backup"
-	@echo "  make shell      - Open shell inside Nextcloud container"
-	@echo "  make open       - Open Nextcloud in browser"
+	@echo "  make start             - Start all services"
+	@echo "  make stop              - Stop all services"
+	@echo "  make restart           - Restart all services"
+	@echo "  make reset             - WIPE everything and start fresh"
+	@echo "  make logs              - Follow live logs"
+	@echo "  make status            - Show running containers"
+	@echo "  make update            - Pull latest images and restart"
+	@echo "  make backup            - Backup data folder to ~/nextcloud-backup"
+	@echo "  make shell             - Open shell inside Nextcloud container"
+	@echo "  make open              - Open Nextcloud in browser"
+	@echo ""
+	@echo "  Tailscale (isolated in Docker)"
+	@echo "  make tailscale-start   - Start Tailscale container"
+	@echo "  make tailscale-stop    - Stop Tailscale container"
+	@echo "  make tailscale-restart - Restart Tailscale container"
+	@echo "  make tailscale-status  - Show Tailscale connection status"
+	@echo "  make tailscale-up      - Connect to Tailscale network"
+	@echo "  make tailscale-down    - Disconnect from Tailscale network"
+	@echo "  make tailscale-logs    - Follow Tailscale container logs"
 	@echo ""
 
 start:
@@ -70,3 +82,31 @@ shell:
 
 open:
 	xdg-open https://localhost:8443 2>/dev/null || echo "Open https://localhost:8443 in your browser"
+
+# --- Tailscale (isolated Docker container) ---
+
+tailscale-start:
+	@echo "Starting Tailscale container..."
+	docker compose -f $(TAILSCALE_DIR)/docker-compose.yml --env-file $(TAILSCALE_DIR)/.env up -d
+	@echo "Tailscale container started."
+
+tailscale-stop:
+	@echo "Stopping Tailscale container..."
+	docker compose -f $(TAILSCALE_DIR)/docker-compose.yml down
+
+tailscale-restart:
+	@echo "Restarting Tailscale container..."
+	docker compose -f $(TAILSCALE_DIR)/docker-compose.yml --env-file $(TAILSCALE_DIR)/.env down
+	docker compose -f $(TAILSCALE_DIR)/docker-compose.yml --env-file $(TAILSCALE_DIR)/.env up -d
+
+tailscale-status:
+	@docker exec tailscale tailscale status 2>/dev/null || echo "Tailscale container is not running."
+
+tailscale-up:
+	@docker exec tailscale tailscale up 2>/dev/null || echo "Start the container first: make tailscale-start"
+
+tailscale-down:
+	@docker exec tailscale tailscale down 2>/dev/null || echo "Tailscale container is not running."
+
+tailscale-logs:
+	docker compose -f $(TAILSCALE_DIR)/docker-compose.yml logs -f tailscale
