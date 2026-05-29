@@ -1,0 +1,67 @@
+services:
+  db:
+    image: mariadb:10.11
+    container_name: nextcloud-db
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --log-bin=binlog --binlog-format=ROW
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+
+  redis:
+    image: redis:alpine
+    container_name: nextcloud-redis
+    restart: unless-stopped
+
+  nextcloud:
+    image: nextcloud:28-apache
+    container_name: nextcloud-app
+    restart: always
+    ports:
+      - "0.0.0.0:8443:443"
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - nextcloud_html:/var/www/html
+      - ${NEXTCLOUD_DATA_DIR}:/var/www/html/data
+      - ./apache-ports.conf:/etc/apache2/ports.conf:ro
+      - ./apache-ssl.conf:/etc/apache2/sites-enabled/ssl.conf:ro
+      - ./apache-mods/ssl.load:/etc/apache2/mods-enabled/ssl.load:ro
+      - ./apache-mods/ssl.conf:/etc/apache2/mods-enabled/ssl.conf:ro
+      - ./apache-mods/socache_shmcb.load:/etc/apache2/mods-enabled/socache_shmcb.load:ro
+      - ./nginx/certs/cert.pem:/etc/ssl/nextcloud/cert.pem:ro
+      - ./nginx/certs/key.pem:/etc/ssl/nextcloud/key.pem:ro
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NEXTCLOUD_TRUSTED_DOMAINS}
+      REDIS_HOST: redis
+      PHP_MEMORY_LIMIT: 1G
+      PHP_UPLOAD_LIMIT: 10G
+      OVERWRITEPROTOCOL: https
+      APACHE_DISABLE_REWRITE_IP: 1
+
+  cron:
+    image: nextcloud:28-apache
+    container_name: nextcloud-cron
+    restart: unless-stopped
+    volumes:
+      - nextcloud_html:/var/www/html
+      - ${NEXTCLOUD_DATA_DIR}:/var/www/html/data
+    depends_on:
+      - db
+      - redis
+    entrypoint: /cron.sh
+
+volumes:
+  db_data:
+  nextcloud_html:

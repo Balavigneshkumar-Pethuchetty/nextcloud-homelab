@@ -1,0 +1,7 @@
+[ext]
+basicConstraints = critical, CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = IP:192.168.1.11, IP:127.0.0.1, DNS:localhost

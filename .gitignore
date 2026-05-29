@@ -1,0 +1,15 @@
+# Sensitive files - never commit these
+.env
+nginx/certs/key.pem
+nginx/certs/cert.pem
+nginx/certs/ca.key
+nginx/certs/server.csr
+*.key
+*.crt
+
+# Claude AI session files
+.claude/
+
+# Tailscale cert files
+*.ts.net.crt
+*.ts.net.key
